@@ -150,6 +150,9 @@
   .stepper button{background:transparent;color:var(--brand-ink);border:none;width:40px;height:34px;
     font-size:19px;font-weight:700;cursor:pointer;border-radius:7px}
   .stepper span{color:var(--brand-ink);font-weight:700;font-size:15px}
+  .custbtn{margin-top:2px;background:transparent;color:var(--price);border:1.5px solid var(--line);
+    border-radius:9px;padding:8px;font-size:13px;font-weight:700;cursor:pointer;width:100%}
+  .custbtn:active{opacity:.75}
   #empty{display:none;text-align:center;padding:56px 16px;color:var(--muted)}
   #empty .big{font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:20px;color:var(--ink-soft);margin-bottom:6px}
 
@@ -181,6 +184,14 @@
     cursor:pointer;font-size:15px}
   .custopt input{width:20px;height:20px;accent-color:var(--accent);flex:none}
   .custopt .pr{margin-left:auto;font-weight:700;color:var(--price);white-space:nowrap}
+  .custlabel{font-size:13px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+  .spicerow{display:flex;flex-wrap:wrap;gap:8px}
+  .spiceopt{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+    padding:9px 13px;font-size:14px;font-weight:600;cursor:pointer}
+  .spiceopt[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  #custnote{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);
+    color:var(--ink);padding:12px;font:inherit;font-size:15px;resize:vertical;min-height:72px}
+  #custnote:focus{outline:2px solid var(--accent);outline-offset:1px}
   #custadd{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;
     background:var(--wa);color:var(--wa-ink);border:0;border-radius:11px;padding:15px;
     font-size:16.5px;font-weight:700;cursor:pointer}
@@ -347,6 +358,16 @@
     <h2 id="custname"></h2>
     <p class="sub" id="custbase"></p>
     <div id="custopts"></div>
+    <div class="custlabel">Spice level</div>
+    <div class="spicerow" id="custspice" role="group" aria-label="Spice level">
+      <button type="button" class="spiceopt" data-spice="" aria-pressed="true">No preference</button>
+      <button type="button" class="spiceopt" data-spice="Less spicy" aria-pressed="false">Less spicy</button>
+      <button type="button" class="spiceopt" data-spice="Medium spicy" aria-pressed="false">Medium</button>
+      <button type="button" class="spiceopt" data-spice="Spicy" aria-pressed="false">Spicy</button>
+      <button type="button" class="spiceopt" data-spice="Extra spicy" aria-pressed="false">Extra spicy</button>
+    </div>
+    <div class="custlabel">Note for this dish</div>
+    <textarea id="custnote" maxlength="160" placeholder="E.g. no onion, extra crispy, sauce on the side"></textarea>
     <div class="totrow"><span>Total</span><span id="custtotal"></span></div>
     <button id="custadd">Add to Cart</button>
   </div>
@@ -546,6 +567,8 @@ function addonsFor(it){
   if (it.cat === "Tit-Bits" && /Fries|Nachos|Sticks|Finger/.test(it.name)) return DIPS;
   return [];
 }
+var FOOD_CATS = ["Sandwich","Burger Bar","Tit-Bits","Pizza","Wrap","Pasta","Toast"];
+function isFood(it){ return FOOD_CATS.indexOf(it.cat) !== -1; }
 function cartQty(name){
   var n = 0;
   Object.keys(cart).forEach(function(k){ if (k === name || k.indexOf(name + " | ") === 0) n += cart[k].qty; });
@@ -555,21 +578,21 @@ function inCart(name){ return cartQty(name) > 0; }
 function lineUnit(c){ return c.price + (c.addonTotal || 0); }
 
 function cardHTML(it){
-  var addons = addonsFor(it);
   var qty = cartQty(it.name);
   var ctrl;
-  if (addons.length){
-    /* Customisable items always open the add-on sheet — even when already in
-       the cart — because the same item can sit in the cart with different
-       add-on combinations. The button shows how many are already in. */
-    ctrl = '<button class="addbtn" data-custom="' + esc(it.name) + '">ADD +' + (qty ? ' \u00b7 ' + qty + ' in cart' : '') + '</button>';
-  } else if (qty === 0){
-    ctrl = '<button class="addbtn" data-add="' + esc(it.name) + '">ADD +</button>';
+  if (qty === 0){
+    ctrl = isFood(it)
+      ? '<button class="addbtn" data-custom="' + esc(it.name) + '">ADD +</button>'
+      : '<button class="addbtn" data-add="' + esc(it.name) + '">ADD +</button>';
   } else {
-    ctrl = '<div class="stepper"><button data-dec="' + esc(it.name) + '" aria-label="Remove one">−</button><span>' + qty + '</span><button data-inc="' + esc(it.name) + '" aria-label="Add one">+</button></div>';
+    /* Direct +/- on the menu card for every dish, including customised
+       variants. The stepper adjusts the most recently added variant;
+       Customise adds another variant with its own spice level / note. */
+    ctrl = '<div class="stepper"><button data-dec-dish="' + esc(it.name) + '" aria-label="Remove one ' + esc(it.name) + '">−</button><span>' + qty + '</span><button data-inc-dish="' + esc(it.name) + '" aria-label="Add one ' + esc(it.name) + '">+</button></div>' +
+      (isFood(it) ? '<button class="custbtn" data-custom="' + esc(it.name) + '">Customise / note</button>' : '');
   }
   return '<div class="card" id="dish-' + dishSlug(it.name) + '">' + photoHTML(it) + '<div class="top"><span class="mark ' + (it.veg ? "veg" : "nonveg") + '" title="' + (it.veg ? "Veg" : "Non-veg") + '"></span>' +
-    (it.best ? '<span class="best">★ Bestseller</span>' : '') + (addons.length ? '<span class="cust">Customisable</span>' : '') + '</div>' +
+    (it.best ? '<span class="best">★ Bestseller</span>' : '') + (isFood(it) ? '<span class="cust">Customisable</span>' : '') + '</div>' +
     '<div class="nm">' + esc(it.name) + '</div>' +
     '<div class="pr">₹' + it.price + '</div>' + ctrl + '</div>';
 }
@@ -623,9 +646,16 @@ function chg(name, d){
   renderMenu(); renderBar();
   if (document.getElementById("cartview").style.display === "block") renderCart();
 }
+function chgDish(name, d){
+  var keys = Object.keys(cart).filter(function(k){ return k === name || k.indexOf(name + " | ") === 0; });
+  if (!keys.length){ if (d > 0) addItem(name); return; }
+  chg(keys[keys.length - 1], d);
+}
 document.addEventListener("click", function(e){
   var a = e.target.closest("[data-add]"); if (a){ addItem(a.getAttribute("data-add")); return; }
   var c = e.target.closest("[data-custom]"); if (c){ openCustomise(c.getAttribute("data-custom")); return; }
+  var id = e.target.closest("[data-inc-dish]"); if (id){ chgDish(id.getAttribute("data-inc-dish"), 1); return; }
+  var dd = e.target.closest("[data-dec-dish]"); if (dd){ chgDish(dd.getAttribute("data-dec-dish"), -1); return; }
   var i = e.target.closest("[data-inc]"); if (i){ chg(i.getAttribute("data-inc"), 1); return; }
   var d = e.target.closest("[data-dec]"); if (d){ chg(d.getAttribute("data-dec"), -1); return; }
 });
@@ -662,7 +692,7 @@ function recoItems(){
   return pool.filter(function(it){ return !inCart(it.name); });
 }
 function recoCardHTML(it){
-  var btn = addonsFor(it).length
+  var btn = isFood(it)
     ? '<button class="addbtn" data-custom="' + esc(it.name) + '">ADD +</button>'
     : '<button class="addbtn" data-add="' + esc(it.name) + '">ADD +</button>';
   return '<div class="recocard">' + photoHTML(it) +
@@ -707,8 +737,11 @@ function renderCart(){
     var c = cart[k];
     var unit = lineUnit(c);
     var base = k.split(" | ")[0];
-    var addonLine = (c.addons && c.addons.length)
-      ? '<small>+' + c.addons.map(function(o){ return o.name + " \u20b9" + o.price; }).join(", ") + '</small>' : "";
+    var detailParts = [];
+    if (c.addons && c.addons.length) detailParts.push("+" + c.addons.map(function(o){ return o.name + " \u20b9" + o.price; }).join(", "));
+    if (c.spice) detailParts.push(c.spice);
+    if (c.note) detailParts.push("Note: " + c.note);
+    var addonLine = detailParts.length ? '<small>' + esc(detailParts.join(" \u00b7 ")) + '</small>' : "";
     return '<div class="cline"><div class="nm">' + esc(base) + '<small>\u20b9' + unit + ' each</small>' + addonLine + '</div>' +
       '<div class="mini-step"><button data-dec="' + esc(k) + '" aria-label="Remove one">−</button><span>' + c.qty + '</span><button data-inc="' + esc(k) + '" aria-label="Add one">+</button></div>' +
       '<div class="amt">₹' + (c.qty * unit) + '</div></div>';
@@ -719,7 +752,11 @@ function renderCart(){
       var c = cart[k];
       var base = k.split(" | ")[0];
       var s = c.qty + " x " + base;
-      if (c.addons && c.addons.length) s += " (+" + c.addons.map(function(o){ return o.name; }).join(", ") + ")";
+      var details = [];
+      if (c.addons && c.addons.length) details.push("+" + c.addons.map(function(o){ return o.name; }).join(", "));
+      if (c.spice) details.push(c.spice);
+      if (c.note) details.push("Note: " + c.note);
+      if (details.length) s += " (" + details.join("; ") + ")";
       return s + " — ₹" + (c.qty * lineUnit(c));
     }).join("\n") +
     "\nTotal: ₹" + tot.t + "\nPlease confirm my order.";
@@ -742,7 +779,11 @@ function openCustomise(name){
   var it = findItem(name); if(!it) return;
   custItem = it;
   document.getElementById("custname").textContent = it.name;
-  document.getElementById("custbase").textContent = "\u20b9" + it.price + " \u00b7 choose your add-ons";
+  document.getElementById("custbase").textContent = "\u20b9" + it.price + " \u00b7 spice, note" + (addonsFor(it).length ? " and add-ons" : "");
+  Array.prototype.forEach.call(document.querySelectorAll("#custspice .spiceopt"), function(b){
+    b.setAttribute("aria-pressed", b.getAttribute("data-spice") === "" ? "true" : "false");
+  });
+  document.getElementById("custnote").value = "";
   var opts = addonsFor(it);
   document.getElementById("custopts").innerHTML = opts.map(function(o, i){
     return '<label class="custopt"><input type="checkbox" data-i="' + i + '"><span>' + esc(o.name) + '</span><span class="pr">+ \u20b9' + o.price + '</span></label>';
@@ -750,6 +791,19 @@ function openCustomise(name){
   updateCustTotal();
   document.getElementById("customise").style.display = "flex";
   document.body.style.overflow = "hidden";
+}
+document.getElementById("custspice").addEventListener("click", function(e){
+  var b = e.target.closest(".spiceopt"); if (!b) return;
+  Array.prototype.forEach.call(this.querySelectorAll(".spiceopt"), function(x){
+    x.setAttribute("aria-pressed", x === b ? "true" : "false");
+  });
+});
+function custSpice(){
+  var b = document.querySelector('#custspice .spiceopt[aria-pressed="true"]');
+  return b ? b.getAttribute("data-spice") : "";
+}
+function custNote(){
+  return document.getElementById("custnote").value.trim().replace(/\s+/g, " ");
 }
 function custSelected(){
   var opts = addonsFor(custItem); var sel = [];
@@ -775,14 +829,16 @@ document.addEventListener("keydown", function(e){
 });
 document.getElementById("custadd").addEventListener("click", function(){
   var it = custItem; var sel = custSelected();
+  var spice = custSpice(); var note = custNote();
   var key = it.name;
-  var addonTotal = 0;
-  if (sel.length){
-    key += " | " + sel.map(function(o){ return o.name; }).join(", ");
-    addonTotal = sel.reduce(function(s, o){ return s + o.price; }, 0);
-  }
+  var addonTotal = sel.reduce(function(s, o){ return s + o.price; }, 0);
+  var keyParts = [];
+  if (sel.length) keyParts.push(sel.map(function(o){ return o.name; }).join(", "));
+  if (spice) keyParts.push(spice);
+  if (note) keyParts.push("Note: " + note);
+  if (keyParts.length) key += " | " + keyParts.join("; ");
   if (cart[key]) cart[key].qty += 1;
-  else cart[key] = {price: it.price, qty: 1, addons: sel, addonTotal: addonTotal};
+  else cart[key] = {price: it.price, qty: 1, addons: sel, addonTotal: addonTotal, spice: spice, note: note};
   closeCustomise();
   renderMenu(); renderBar();
   if (document.getElementById("cartview").style.display === "block") renderCart();
