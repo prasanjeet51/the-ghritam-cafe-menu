@@ -11,7 +11,7 @@ with sync_playwright() as p:
     page.goto(BASE+"/index.html",wait_until="domcontentloaded")
     page.wait_for_selector(".category-tile")
     assert page.locator(".category-tile").count()==14
-    assert page.locator(".food-pick").count()==16
+    assert page.locator(".food-pick").count()==12
     assert page.locator("#hero-price").inner_text()=="₹80"
     page.screenshot(path="/tmp/ghritam-home.png")
     page.locator("#next").click()

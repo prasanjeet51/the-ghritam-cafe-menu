@@ -11,6 +11,21 @@
   const byId = id => document.getElementById(id);
   const pictures = [...document.querySelectorAll('.orbit-item')], tabs = [...document.querySelectorAll('[data-pick]')];
   let active = 0, items = [];
+  tabs.forEach((tab,i)=>{
+    const thumb = new Image();
+    thumb.src = pictures[i].querySelector('img').src;
+    thumb.alt = '';
+    tab.prepend(thumb);
+  });
+  const toggle = byId('nav-toggle');
+  function setNav(open){
+    toggle.setAttribute('aria-expanded',String(open));
+    byId('site-links').classList.toggle('expanded',open);
+  }
+  toggle.onclick=()=>setNav(toggle.getAttribute('aria-expanded')!=='true');
+  document.addEventListener('click',e=>{ if(!toggle.contains(e.target))setNav(false); });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && toggle.getAttribute('aria-expanded')==='true'){setNav(false);toggle.focus();}});
+
   const select = index => {
     active = (index + slides.length) % slides.length;
     const mobile = window.matchMedia('(max-width:650px)').matches;
@@ -21,7 +36,7 @@
       const x = Math.sin(angle)*Math.min(sceneWidth*.40,220);
       const z = (Math.cos(angle)-1)*(mobile?140:255);
       pic.style.transform = `translate3d(calc(-50% + ${x}px),-50%,${z}px) rotateY(${-distance*18}deg)`;
-      pic.style.opacity = distance===0?'1':Math.abs(distance)===1?'.66':'.22';
+      pic.style.opacity = distance===0?'1':'0';
       pic.style.filter = distance===0?'none':'brightness(.65)';
       pic.classList.toggle('is-active', distance===0);
       pic.setAttribute('aria-hidden',distance!==0);
@@ -66,3 +81,12 @@
   function status(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const hour=Number(parts.find(p=>p.type==='hour').value),min=Number(parts.find(p=>p.type==='minute').value);byId('home-status').textContent=(hour*60+min>=630&&hour*60+min<1410)?'Open now':'Currently closed';}
   status();setInterval(status,60000);
 })();
+
+// Keep arrow controls next to the photo on touch layouts.
+{
+  const breakpoint = matchMedia('(max-width:760px)');
+  const arrows = document.querySelector('.orbit-arrows');
+  const place = () => document.querySelector(breakpoint.matches ? '.hero-visual' : '.orbit-tabs').append(arrows);
+  place();
+  breakpoint.addEventListener('change',place);
+}
