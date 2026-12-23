@@ -274,16 +274,12 @@
   /* v6: leaf ornament under the menu title */
   .ratebadge::before{content:"";display:block;width:120px;height:20px;margin:2px auto 10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='20' viewBox='0 0 120 20'%3E%3Cline x1='6' y1='10' x2='46' y2='10' stroke='%23C9A227' stroke-width='1.5'/%3E%3Cline x1='74' y1='10' x2='114' y2='10' stroke='%23C9A227' stroke-width='1.5'/%3E%3Ccircle cx='6' cy='10' r='2.2' fill='%23C9A227'/%3E%3Ccircle cx='114' cy='10' r='2.2' fill='%23C9A227'/%3E%3Cpath d='M60 3 C64.5 6.5 64.5 13.5 60 17 C55.5 13.5 55.5 6.5 60 3 Z' fill='%23C9A227'/%3E%3Cpath d='M60 4.5 C58.8 8.5 58.8 11.5 60 15.5' stroke='%23FAF5EC' stroke-width='1' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;}
 </style>
+<link rel="stylesheet" href="css/menu-v7.css">
 </head>
 <body>
 
-<div style="max-width:1080px;margin:0 auto;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-  <a href="index.html" style="font-weight:700;text-decoration:none;">&larr; Back to Home</a>
-  <span class="openbadge" id="openbadge"><span class="pulse"></span><span id="opentext">Open daily &middot; 10:30 AM &ndash; 11:30 PM</span></span>
-</div>
-<h1 style="max-width:1080px;margin:0 auto;padding:0 18px 8px;font-size:26px;">Menu</h1>
-<p class="ratebadge">⭐ <b>5.0</b> · <a href="https://share.google/aNjmqLcLZGcqif9Im" target="_blank" rel="noopener">23 Google reviews</a> · counter prices</p>
-
+<header class="menu-top"><a href="index.html" aria-label="Back to home">← Home</a><a class="menu-brand" href="index.html">Ghritam</a><span class="openbadge" id="openbadge"><span class="pulse"></span><span id="opentext">Open daily</span></span></header>
+<div class="menu-intro"><div><h1>Our menu</h1><p>Choose your favourites · Counter prices</p></div><button id="topcart" type="button">View cart <span id="topcartcount">0</span></button></div>
 <div class="note">
   <div class="wrap"><strong>Order direct at counter prices</strong> — lower than app prices. Direct orders are prepaid: the cafe confirms your order on WhatsApp, adds the delivery charge and sends a UPI payment link for the exact amount. Prefer cash on delivery? Please order on <a href="https://www.swiggy.com/city/muzaffarpur/the-ghritam-cafe-muz-muzaffarpur-city-rest1404158" target="_blank" rel="noopener">Swiggy</a>.</div>
 </div>
@@ -330,6 +326,7 @@
     <h2>Your Order</h2>
     <p class="sub">The Ghritam Cafe · Mithanpura</p>
     <div id="cartlines"></div>
+    <button class="cart-clear" id="clearcart" type="button">Clear cart</button>
 <div id="recos">
   <h3>Complete your meal with</h3>
   <p class="recosub">Popular picks, drinks and desserts — tap + to add.</p>
@@ -529,7 +526,7 @@ var countEl = document.getElementById("countline");
 var searchEl = document.getElementById("search");
 var clearEl = document.getElementById("clearsearch");
 
-function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function dishSlug(n){ return n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); }
 function findItem(name){ for (var i=0;i<ITEMS.length;i++) if (ITEMS[i].name===name) return ITEMS[i]; return null; }
 
@@ -628,6 +625,8 @@ function totals(){
 }
 function renderBar(){
   var tot = totals();
+  try { sessionStorage.setItem("ghritam-cart-v7",JSON.stringify(cart)); } catch(e) {}
+  document.getElementById("topcartcount").textContent=tot.n;
   var bar = document.getElementById("cartbar");
   if (tot.n === 0){ bar.style.display = "none"; document.body.classList.remove("has-cart"); return; }
   bar.style.display = "block"; document.body.classList.add("has-cart");
@@ -724,6 +723,7 @@ document.getElementById("recotabs").addEventListener("click", function(e){
 function renderCart(){
   var tot = totals();
   var keys = Object.keys(cart);
+  document.getElementById("clearcart").hidden = !keys.length;
   var linesEl = document.getElementById("cartlines");
   if (!keys.length){
     linesEl.innerHTML = '<div id="cartempty">Your cart is empty.<br>Go back and add something tasty.</div>';
@@ -844,6 +844,8 @@ document.getElementById("custadd").addEventListener("click", function(){
   if (document.getElementById("cartview").style.display === "block") renderCart();
 });
 document.getElementById("viewcart").addEventListener("click", openCart);
+document.getElementById("topcart").addEventListener("click", openCart);
+document.getElementById("clearcart").addEventListener("click", function(){ if(!Object.keys(cart).length || !confirm("Remove all items from your cart?")) return; cart={}; renderMenu(); renderBar(); renderCart(); });
 document.getElementById("closebtn").addEventListener("click", closeCart);
 document.addEventListener("keydown", function(e){
   if (e.key === "Escape" && document.getElementById("cartview").style.display === "block") closeCart();
@@ -933,8 +935,28 @@ document.getElementById("copynum").addEventListener("click", function(){
   }
 })();
 
+// Restore a tab-local cart, using current catalog prices rather than stored prices.
+try {
+  var saved=JSON.parse(sessionStorage.getItem("ghritam-cart-v7")||"{}");
+  Object.keys(saved).forEach(function(key){
+    var line=saved[key], item=findItem(key.split(" | ")[0]);
+    if(!item || !line || !Number.isInteger(line.qty) || line.qty<1 || line.qty>999) return;
+    var permitted=addonsFor(item), selections=Array.isArray(line.addons)?line.addons.map(function(a){return permitted.find(function(o){return o.name===a.name;});}).filter(Boolean):[];
+    var spice=typeof line.spice==="string"?line.spice.slice(0,40):"", note=typeof line.note==="string"?line.note.slice(0,160):"";
+    cart[key]={price:item.price,qty:line.qty,addons:selections,addonTotal:selections.reduce(function(sum,a){return sum+a.price;},0),spice:spice,note:note};
+  });
+} catch(e) { cart={}; }
+var params=new URLSearchParams(location.search);
+if(CATS.concat(["All","Bestsellers"]).includes(params.get("category"))) activeCat=params.get("category");
 renderChips();
 renderMenu();
+renderBar();
+if(params.has("add")){
+ var selected=ITEMS.find(function(it){return dishSlug(it.name)===params.get("add");});
+ if(selected){ if(isFood(selected)) openCustomise(selected.name); else chg(selected.name,1); }
+ params.delete("add"); history.replaceState(null,"", location.pathname + (params.toString()?"?"+params.toString():"") + location.hash);
+}
+if(params.get("cart")==="1") openCart();
 /* Deep link: menu.html#dish-<slug> (e.g. from a Today's Special card) scrolls
    straight to that dish and rings it in gold for a few seconds. The menu is
    rendered by JS, so the browser's own anchor jump can't land on its own —

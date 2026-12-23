@@ -1,0 +1,23 @@
+// DOM-light unit test: exercise the original menu logic without opening WhatsApp.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../menu.html',import.meta.url),'utf8').match(/<script>\s*(var ITEMS[\s\S]+?)<\/script>/)[1];
+const nodes=new Map();
+const element=()=>({style:{},value:'',innerHTML:'',textContent:'',href:'',hidden:false,handlers:{},classList:{add(){},remove(){}},addEventListener(k,f){this.handlers[k]=f;},querySelectorAll(){return []},appendChild(){},setAttribute(){},focus(){}});
+const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},querySelectorAll(){return []},querySelector(){return null},addEventListener(){},body:element()};
+const data=new Map();
+const context={document:doc,location:{search:'?category=Bold%20Series',hash:'',pathname:'/menu.html'},history:{replaceState(){}},window:{addEventListener(){}},sessionStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},URLSearchParams,Intl,Date,setTimeout(){},confirm:()=>true};
+vm.createContext(context);vm.runInContext(source,context);
+assert.equal(context.ITEMS.length,105);assert.equal(context.CATS.length,14);assert.equal(context.activeCat,'Bold Series');
+context.addItem('Latte');assert.equal(context.totals().t,80);
+context.chg('Latte',1);assert.equal(context.totals().t,160);
+context.openCustomise('Maharaja Burger');doc.getElementById('custnote').value='No onion "please"';doc.getElementById('custadd').handlers.click();
+assert.equal(context.totals().t,270);
+context.renderCart();const msg=decodeURIComponent(doc.getElementById('wabtn').href);
+assert.match(msg,/919069003133/);assert.match(msg,/2 x Latte/);assert.match(msg,/No onion "please"/);assert.match(msg,/Total: ₹270/);
+assert.match(doc.getElementById('cartlines').innerHTML,/&quot;please&quot;/);
+assert.equal(JSON.parse(data.get('ghritam-cart-v7')).Latte.qty,2);
+context.vegOnly=true;assert.ok(context.ITEMS.filter(context.matches).every(i=>i.veg));
+context.vegOnly=false;doc.getElementById('search').value='latte';assert.ok(context.ITEMS.filter(context.matches).length>0);assert.ok(context.ITEMS.filter(context.matches).every(i=>i.name.toLowerCase().includes('latte')));
+console.log('Menu catalog, filter, customization, totals, checkout and storage logic passed.');

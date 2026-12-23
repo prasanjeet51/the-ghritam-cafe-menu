@@ -1,0 +1,2 @@
+# Ghritam cinematic direction
+An espresso-dark photographic opening with five orbiting food images, followed by warm ivory editorial menu and cafe photography. Preserve the existing cream, chocolate, muted gold and Playfair/Jost brand commitments. The principal actions are menu exploration, direct ordering and reservations. The carousel uses perspective-projected image panels, not modeled food. On mobile, controls stay large and the photograph remains dominant. Ordering screens prioritize reliable, legible controls over animation.

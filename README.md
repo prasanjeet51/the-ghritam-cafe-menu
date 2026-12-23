@@ -91,3 +91,21 @@ Built with AI-assisted development — I led the problem definition, business ru
   WhatsApp) if the in-app viewer swallows the tel: hand-off.
 - Upload: replace index.html, menu.html and README.md in
   prasanjeet51/the-ghritam-cafe-menu, wait 1–2 min, verify both URLs.
+
+## v7 cinematic development branch
+
+The homepage now uses a CSS perspective carousel with the existing dish photos (photo panels, not 3D food meshes). Arrows, direct category selection, keyboard arrows and pointer swipes change the featured dish. The homepage fetches the catalog from menu.html so displayed bestseller prices and categories follow the authoritative menu. Serve the folder over HTTP for dynamic catalog previews. Static fallback links still reach the full menu.
+
+The digital menu adds category/add-to-cart deep links, a tab-local cart that survives page navigation and reload, a clear-cart control, updated visual styling and a cart shortcut. Existing WhatsApp checkout, food customizations, recommendations, pricing, phone fallback, booking, franchise enquiry and backend remain separate and operational as before. No live payment or delivery integration is enabled. The existing reference add-on prices still require cafe approval.
+
+### Local preview and checks
+
+From the repository root:
+
+    python -m http.server 8080
+    node tests/menu_logic.mjs
+    python -m unittest discover -s backend -v
+
+For browser regression checks, install Playwright and Chromium in your development environment, start the server, and run `python tests/smoke.py`. Set CHROMIUM_PATH to a compatible Chrome binary if necessary. Tests inspect the WhatsApp URL without sending an order. Browser screenshots are saved to /tmp by the smoke script. The menu and backend unit tests are independent of the browser.
+
+The current implementation uses repository photographs instead of new Higgsfield assets or polygonal models. Full browser/responsive visual verification is required before merging into main or deploying.
