@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://the-ghritam-cafe.vercel.app/sitemap.xml
